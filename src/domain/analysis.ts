@@ -1,5 +1,6 @@
-import type { Item, Parameters, Result } from '../core/types'
+import type { Item, Parameters, Result, CalibOverlayLayer } from '../core/types'
 import { compare, readTrace, templates, type Point } from './geometry'
+import { projectCardToSurface, stationCode } from './calibration'
 
 function bounded(value: unknown, min: number, max: number, fallback: number) {
   const number = Number(value)
@@ -13,6 +14,7 @@ export function evaluate(items: Item[], parameters: Parameters): Result {
   const findings: Result['findings'] = []
   const marks: Result['plot']['marks'] = []
   const pairs: Array<{ label: string; score: number; ok: boolean; trace: Point[]; reference: Point[] }> = []
+  const calibrationOverlays: CalibOverlayLayer[] = []
   let passed = 0
   for (const item of items) {
     const gesture = String(item.values.gesture)
@@ -29,9 +31,33 @@ export function evaluate(items: Item[], parameters: Parameters): Result {
     const ok = score >= threshold && !tooShort
     if (ok) passed++
     const follow = tooShort ? `需划足 ${minRoute} 格` : !ok ? '从起点重练方向与转折' : '可以进入下一项'
-    findings.push({ id: item.id, title: item.name, detail: `${gesture} · 行程 ${length} 格 · 方向 ${(result.direction * 100).toFixed(0)}% · ${follow}`, value: `${score} 分`, tone: ok ? 'good' : 'warn' })
+    const deviceTag = item.calibration
+      ? `${stationCode(item.calibration.station)}·校准v${item.calibration.version}`
+      : item.station ? stationCode(item.station) : ''
+    findings.push({ id: item.id, title: item.name, detail: `${gesture}${deviceTag ? ' · ' + deviceTag : ''} · 行程 ${length} 格 · 方向 ${(result.direction * 100).toFixed(0)}% · ${follow}`, value: `${score} 分`, tone: ok ? 'good' : 'warn' })
     marks.push({ label: item.name, value: score, limit: threshold, group: ok ? '已通过' : '需重练' })
     pairs.push({ label: item.name, score, ok, trace: result.samples, reference })
+    if (item.calibration) {
+      const cal = item.calibration
+      const toSurface = (point: Point): [number, number] => {
+        const projected = projectCardToSurface(cal.transform, point)
+        return [Math.round(projected.x * 10) / 10, Math.round(projected.y * 10) / 10]
+      }
+      calibrationOverlays.push({
+        itemId: item.id,
+        label: item.name,
+        stationLabel: stationCode(cal.station),
+        version: cal.version,
+        deviation: cal.deviation,
+        at: cal.at,
+        frame: cal.taps.map(point => [point.x, point.y] as [number, number]),
+        predictedFourth: [cal.predictedFourth.x, cal.predictedFourth.y],
+        actualFourth: [cal.taps[3].x, cal.taps[3].y],
+        reference: reference.map(toSurface),
+        trace: result.samples.map(toSurface),
+        ok,
+      })
+    }
   }
   const preview = [...pairs].sort((a, b) => Number(a.ok) - Number(b.ok) || a.score - b.score)[0]
   const retry = items.length - passed
@@ -54,6 +80,7 @@ export function evaluate(items: Item[], parameters: Parameters): Result {
           { points: preview.trace.map(point => [point.x, point.y]), tone: preview.ok ? 'good' : 'warn' },
         ],
       } : undefined,
+      calibrationOverlays: calibrationOverlays.length ? calibrationOverlays : undefined,
     },
   }
 }

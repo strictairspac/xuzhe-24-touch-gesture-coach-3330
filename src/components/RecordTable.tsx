@@ -1,4 +1,5 @@
 import type { Field, Item } from '../core/types'
+import { stationCode } from '../domain/calibration'
 import { Button } from '../library'
 
 export default function RecordTable({ items, fields, editable, onEdit }: {
@@ -10,7 +11,9 @@ export default function RecordTable({ items, fields, editable, onEdit }: {
       {fields.map(field => <th scope="col" key={field.key}>{field.label} {field.unit && <small>{field.unit}</small>}</th>)}
       <th scope="col">备注</th>{editable && <th scope="col">操作</th>}
     </tr></thead>
-    <tbody>{items.map(item => <tr key={item.id}><th scope="row">{item.name}</th><td>{item.group}</td>
+    <tbody>{items.map(item => <tr key={item.id}><th scope="row">{item.name}
+      {item.station && <small className="station-tag" data-testid="record-station-tag">{stationCode(item.station)}{item.calibration ? ` · 校准v${item.calibration.version}` : ''}</small>}
+    </th><td>{item.group}</td>
       {fields.map(field => <td key={field.key}>{item.values[field.key]}</td>)}<td>{item.note || '—'}</td>
       {editable && <td><Button className="small-button" onClick={() => onEdit(item)} aria-label={'编辑 ' + item.name}>编辑</Button></td>}
     </tr>)}</tbody>

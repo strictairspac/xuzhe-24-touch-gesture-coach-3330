@@ -1,0 +1,85 @@
+/* 本机练习区校准：面板、四角点选弹窗、采集判废提示与复核叠图 */
+
+.calibration-panel { margin-bottom: 20px; display: grid; gap: 14px; }
+.calib-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.calib-head h2 { margin-bottom: 4px; }
+.calib-head p { margin-bottom: 0; max-width: 70ch; font-size: 13px; }
+.calib-head .pill { flex: none; margin-top: 4px; }
+.calib-controls { display: grid; gap: 10px; grid-template-columns: minmax(180px, 260px) minmax(0, 1fr) auto; align-items: end; }
+.calib-station-field { margin: 0; }
+.calib-status-text { margin: 0; font-size: 13px; color: var(--fg); line-height: 1.6; }
+.calib-status-text strong { color: var(--accent); }
+.calib-controls .app-button { white-space: nowrap; }
+.calib-rules { margin: 0; padding: 12px 16px; list-style: none; display: grid; gap: 6px; background: var(--bg); border: 1px solid var(--line); }
+.calib-rules li { position: relative; padding-left: 18px; font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+.calib-rules li::before { content: '·'; position: absolute; left: 6px; top: -1px; color: var(--accent); font-weight: 700; font-size: 18px; }
+
+.station-tag { display: block; margin-top: 2px; color: var(--accent); font-size: 11px; font-weight: 600; letter-spacing: .02em; }
+.calib-status-line { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.6; border-left: 3px solid var(--accent); padding: 8px 12px; background: var(--bg); }
+.calib-status-line strong { color: var(--fg); }
+.trace-frame-badge { margin: 8px 0 0; font-size: 12px; color: var(--muted); line-height: 1.55; }
+.trace-notice { margin: 8px 0 0; padding: 9px 12px; font-size: 13px; line-height: 1.55; border: 1px solid currentColor; background: color-mix(in oklch, var(--warn) 10%, var(--panel)); }
+.trace-notice[data-testid] { color: var(--warn); }
+
+/* 校准弹窗 */
+.calib-layer {
+  position: fixed; inset: 0; z-index: 30; display: grid; place-items: center;
+  padding: 22px; background: oklch(.22 .02 var(--hue) / .47); overflow: auto;
+}
+.calib-dialog {
+  width: min(720px, 100%); max-height: calc(100vh - 44px); overflow: auto;
+  background: var(--panel); border: 1px solid var(--line); padding: clamp(18px, 2.4vw, 28px);
+  box-shadow: 0 18px 60px oklch(.25 .03 var(--hue) / .28);
+}
+.calib-step { margin: 10px 0 12px; font-size: 14px; color: var(--fg); font-weight: 600; }
+.calib-canvas {
+  aspect-ratio: 1.75; margin-bottom: 10px; cursor: crosshair; touch-action: none;
+  background: var(--bg);
+}
+.calib-grid line { stroke: var(--line); stroke-width: 0.35; vector-effect: non-scaling-stroke; }
+.calib-frame-poly {
+  fill: color-mix(in oklch, var(--accent) 12%, var(--panel));
+  stroke: var(--accent); stroke-width: 1.4; stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke; stroke-linejoin: round;
+}
+.calib-residual { stroke: var(--warn); stroke-width: 1.6; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
+.calib-residual[data-tone=good] { stroke: var(--good); }
+.calib-marker circle { fill: var(--accent); stroke: var(--panel); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.calib-marker.predicted circle { fill: var(--panel); stroke: var(--muted); stroke-dasharray: 2 2; }
+.calib-marker.bad circle { fill: var(--warn); }
+.calib-num { fill: var(--inverse); font-size: 4.6px; font-weight: 700; font-family: var(--code); }
+.calib-marker.predicted .calib-num { fill: var(--muted); font-size: 3.6px; }
+.calib-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.calib-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.calib-legend span.done { color: var(--good); font-weight: 600; }
+.calib-tolerance { margin-left: auto; color: var(--accent); font-weight: 600; }
+.calib-actions { margin-top: 12px; }
+.calib-result { margin-top: 14px; padding: 13px 16px; border: 1px solid; }
+.calib-result strong { display: block; margin-bottom: 4px; font-size: 15px; }
+.calib-result p { margin: 4px 0 0; font-size: 13px; }
+.calib-result .actions { margin-top: 10px; }
+.calib-result.good { border-color: var(--good); background: color-mix(in oklch, var(--good) 9%, var(--panel)); }
+.calib-result.good strong { color: var(--good); }
+.calib-result.warn { border-color: var(--warn); background: color-mix(in oklch, var(--warn) 10%, var(--panel)); }
+.calib-result.warn strong { color: var(--warn); }
+
+/* 复核页录制时校准叠图 */
+.calib-overlays { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.calib-overlays-title { font-size: 14px; margin-bottom: 10px; }
+.calib-overlay-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.calib-overlay-card { margin: 0; border: 1px solid var(--line); background: var(--panel); padding: 10px; min-width: 0; }
+.calib-overlay-card figcaption { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: 12px; font-weight: 600; margin-bottom: 8px; }
+.calib-overlay-dev { font-family: var(--code); font-size: 11px; color: var(--warn); white-space: nowrap; }
+.calib-overlay-dev[data-tone=good] { color: var(--good); }
+.calib-overlay-svg { max-height: none; margin: 0 0 6px; aspect-ratio: 1.75; }
+.calib-overlay-caption { margin: 0; font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calib-overlays-note { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+
+@media (max-width: 860px) {
+  .calib-controls { grid-template-columns: 1fr; align-items: stretch; }
+  .calib-controls .app-button { width: 100%; }
+  .calib-head { flex-direction: column; }
+  .calib-tolerance { margin-left: 0; }
+  .calib-layer { padding: 10px; }
+  .calib-dialog { max-height: calc(100vh - 20px); }
+}

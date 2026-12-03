@@ -3,10 +3,31 @@ import { controls } from '../domain/controls'
 import { readState, writeState } from './storage'
 import { evaluate } from '../domain/analysis'
 import { validateFields } from './validation'
+import type { Calibration, StationId } from '../domain/calibration'
 import type { Item, Parameters, Role, Snapshot, State } from './types'
 
+function initialState(): State {
+  return {
+    items: structuredClone(seedRecords),
+    runs: [],
+    handoffs: [],
+    role: 'operator',
+    station: 'S1',
+    calibrations: {},
+  }
+}
+
+/** 兼容校准功能上线前写入的浏览器状态：补齐台号与校准表。 */
+function normalize(state: State): State {
+  return {
+    ...state,
+    station: state.station ?? 'S1',
+    calibrations: state.calibrations ?? {},
+  }
+}
+
 export function createWorkspace() {
-  let current: State = readState() ?? { items: structuredClone(seedRecords), runs: [], handoffs: [], role: 'operator' }
+  let current: State = normalize(readState() ?? initialState())
   const observers = new Set<() => void>()
 
   function commit(next: State) {
@@ -25,6 +46,22 @@ export function createWorkspace() {
       return () => { observers.delete(refresh) }
     },
     role(role: Role) { return commit({ ...current, role }) },
+    setStation(station: StationId) {
+      if (current.role !== 'operator') return '切换本机台号需要录入员身份。'
+      return commit({ ...current, station })
+    },
+    /**
+     * 仅在校准判定通过后调用：写入该台的新版本并设为当前台号。
+     * 校准失败的尝试根本不会走到这里，本机旧版原样保留。
+     */
+    saveCalibration(calibration: Calibration) {
+      if (current.role !== 'operator') return '当前身份仅可查看校准结果。'
+      return commit({
+        ...current,
+        station: calibration.station,
+        calibrations: { ...current.calibrations, [calibration.station]: calibration },
+      })
+    },
     save(source: Item) {
       if (current.role !== 'operator') return '当前身份仅可查看原始记录。'
       const item = { ...source, name: source.name.trim(), group: source.group.trim(), values: { ...source.values } }

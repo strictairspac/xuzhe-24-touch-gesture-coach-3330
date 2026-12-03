@@ -1,5 +1,6 @@
 import type { Plot } from '../core/types'
 import { numberLabel } from '../core/workspace'
+import CalibOverlayDiagram from './CalibOverlayDiagram'
 
 function chartScale(plot: Plot) {
   const values = plot.marks.flatMap(mark => [mark.value, mark.limit ?? mark.value])
@@ -24,6 +25,13 @@ export default function PlotPanel({ plot }: { plot: Plot }) {
       </g>)}
       {layout.paths?.map((path, index) => <polyline key={index} data-tone={path.tone} points={path.points.map(point => point.join(',')).join(' ')} />)}
     </svg>}
+    {plot.calibrationOverlays?.length ? <div className="calib-overlays" data-testid="calibration-overlays">
+      <h4 className="calib-overlays-title">按录制时的校准叠图{plot.calibrationOverlays.length > 1 ? `（${plot.calibrationOverlays.length} 笔）` : ''}</h4>
+      <div className="calib-overlay-grid">
+        {plot.calibrationOverlays.map(layer => <CalibOverlayDiagram key={layer.itemId} layer={layer} />)}
+      </div>
+      <p className="calib-overlays-note">叠图沿用每笔落笔时钉住的本机校准版本；未校准过的旧实录只显示上方课卡坐标叠图，照常查看。</p>
+    </div> : null}
     {!plot.marks.length && !layout && <p>当前输入没有可绘制的数据。</p>}
     <ol className="plot-list">{plot.marks.slice(0, 12).map((mark, index) => {
       const position = scale(mark.value) * 100
